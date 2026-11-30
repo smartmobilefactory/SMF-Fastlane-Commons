@@ -176,6 +176,13 @@ def _smf_create_jira_ticket_links
   ticket_tags = smf_find_jira_ticket_tags_in_pr(contexts_to_search)
   tickets = smf_generate_tickets_from_tags(ticket_tags)
 
+  # Danger only asks whether the pull request names a ticket. Tickets whose
+  # components are all DevOps (e.g. "Infrastruktur") are kept out of :normal so
+  # the release notes skip them (CBENEFIOS-2079), which left this list empty for
+  # a pure CI pull request and raised "Unable to find any Jira Tickets"
+  # although the title named one (EPRES-401).
+  tickets[:normal] = (tickets[:normal] || []) + (tickets[:devops] || [])
+
   html_formatted_tickets = _smf_generate_changelog(nil, tickets, :html)
 
   ENV['DANGER_JIRA_TICKETS'] = html_formatted_tickets
